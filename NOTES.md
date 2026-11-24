@@ -112,3 +112,5 @@ Git repo hiện ở nhánh `main` và chưa có commit. Dừng trước Step 1. 
 The Step 0 RPC measurements supplied above are the baseline for this build. Fresh reads of the X Layer RPC failed with Windows socket error 10013. The upstream TAP-02 fixture download also failed with curl error 7. Step 1 uses local exhaustive SLA-table and byte-structure tests. Running the new compiler output through the upstream reference and fixtures remains pending.
 
 The workspace policy denied .git/index.lock, including for git add --dry-run. Build commits are made in separate Git metadata inside the project and exported as a bundle for import into main.
+
+Step 2 adds SLABond and Foundry tests for the compiler netlist, quorum, settlement, claims, reentry, expiry and credit bounds. Foundry 1.9.0 panics in svm-rs while resolving the user home and no standalone solc is on PATH. Solidity compilation and the Foundry suite are pending. The opt-in fork smoke test is also pending because RPC access is blocked.

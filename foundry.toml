@@ -1,0 +1,7 @@
+[profile.default]
+src = "contracts"
+test = "test"
+solc_version = "0.8.30"
+fs_permissions = [{ access = "read", path = "./test/circuit.json" }]
+via_ir = true
+optimizer = true
