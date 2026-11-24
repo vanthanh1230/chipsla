@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChipSLA · Service credit lab</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#10171a;color:#ecf3f1}
+*{box-sizing:border-box}body{margin:auto;padding:3rem 1.25rem;max-width:1050px}
+header{border-bottom:1px solid #365048;margin-bottom:2rem} h1{font-size:clamp(2.5rem,8vw,5rem);margin:.3rem 0;color:#b6f9d8;letter-spacing:-.07em}
+h2{font-size:1.2rem;margin-top:0}p{line-height:1.55}label{display:block;margin:.8rem 0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:1rem}section{min-width:0;background:#192528;border:1px solid #365048;padding:1.25rem;border-radius:.8rem}
+textarea,input,button{font:inherit}textarea,input[type=number]{border:1px solid #607a71;border-radius:.3rem;background:#10171a;color:#ecf3f1;padding:.5rem}
+textarea{width:100%;font-family:monospace}button{background:#b6f9d8;color:#10171a;border:0;border-radius:.35rem;padding:.55rem .75rem;margin:.15rem;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffd478;outline-offset:2px}
+output{color:#b6f9d8;font-weight:700}pre{overflow:auto;max-height:12rem;white-space:pre-wrap;overflow-wrap:anywhere}#error{color:#ffb4ad}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+</style>
+<header><h1>ChipSLA</h1><p>Build a service-level agreement and simulate credits from a TAP-02 circuit.</p></header>
+<main>
+<section><h2>SLA rules</h2><label for="rules">Thresholds and credits in basis points</label>
+<textarea id="rules" rows="11"></textarea>
+<label><input id="latch" type="checkbox" checked> Double consecutive breach credits</label>
+<p id="error" role="alert"></p></section>
+<section><h2>Settlement preview</h2>
+<label>Uptime (bps) <input id="uptime" type="number" min="0" max="10000" value="10000"></label>
+<p>Credit rate <output id="rate"></output></p>
+<p>Demo bond <output id="balance"></output></p><p id="state"></p>
+<button id="simulate">Simulate 98% uptime</button><button id="settle">Settle demo period</button><button id="reset">Reset demo</button>
+<pre id="events" aria-live="polite"></pre></section>
+<section><h2>TAP-02 circuit</h2><p id="circuit"></p><details><summary>Netlist bytes</summary><pre id="hex"></pre></details></section>
+<section><h2>Three-minute demo</h2><ol><li>Review the thresholds and expand the netlist bytes.</li><li>Simulate 98% uptime twice to compare the first credit and the consecutive breach credit.</li><li>Run the Foundry settlement test to show transfers and replay prevention in a local EVM.</li></ol></section>
+</main>
+<script type="module">
+export const defaults = [{ below: 9900, credit: 2500 }, { below: 9950, credit: 1000 }];
+
+export function compile(rules, consecutive = true) {
+  if (!Array.isArray(rules) || !rules.length || rules.length > 16) throw Error("Use 1–16 tiers");
+  const tiers = [...rules].sort((a, b) => a.below - b.below);
+  for (const [i, { below, credit }] of tiers.entries()) {
+    if (!Number.isInteger(below) || below < 1 || below > 10000 ||
+        !Number.isInteger(credit) || credit < 1 || credit > (consecutive ? 5000 : 10000) ||
+        (i && (below === tiers[i - 1].below || credit > tiers[i - 1].credit))) {
+      throw Error("Use distinct thresholds and credits that increase as uptime falls");
+    }
+  }
+
+  const nIn = 14;
+  const gates = [];
+  const add = (...gate) => gates.push(gate) + nIn + 1;
+  const nand = (a, b) => add(0, a, b);
+  const not = a => nand(a, a);
+  const and = (a, b) => not(nand(a, b));
+  const or = (a, b) => nand(not(a), not(b));
+  const latch = consecutive ? add(1, 0) : 0;
+  function below(threshold) {
+    let result = 0;
+    for (let bit = 0; bit < nIn; bit++) {
+      const zero = not(bit + 2);
+      result = threshold & (1 << bit) ? or(zero, result) : and(zero, result);
+    }
+    return result;
+  }
+
+  const limits = tiers.map(tier => below(tier.below));
+  if (consecutive) gates[0][1] = limits.at(-1);
+  const boosted = and(latch, limits.at(-1));
+  const active = limits.map((limit, i) => i ? and(limit, not(limits[i - 1])) : limit);
+  const outputs = Array.from({ length: 14 }, (_, bit) => {
+    let base = 0;
+    let doubled = 0;
+    for (const [i, tier] of tiers.entries()) {
+      if (tier.credit & (1 << bit)) base = or(base, active[i]);
+      if ((tier.credit * 2) & (1 << bit)) doubled = or(doubled, active[i]);
+    }
+    return consecutive ? or(and(base, not(boosted)), and(doubled, boosted)) : base;
+  });
+  const inverted = outputs.map(not);
+  inverted.forEach(not);
+
+  const netlist = Uint8Array.from(gates.flatMap(([op, ...signals]) =>
+    [op, ...signals.flatMap(signal => [signal >> 16, (signal >> 8) & 255, signal & 255])]));
+  return { nIn, nOut: outputs.length, nState: Number(consecutive), gateCount: gates.length, netlist };
+}
+
+export function evaluate(circuit, uptime, previousBreach = false) {
+  if (!Number.isInteger(uptime) || uptime < 0 || uptime > 10000) throw Error("Invalid uptime bps");
+  const signals = [0, 1];
+  for (let bit = 0; bit < circuit.nIn; bit++) signals.push((uptime >> bit) & 1);
+  const data = circuit.netlist;
+  const index = i => (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+  let next = null;
+  for (let i = 0; i < data.length;) {
+    const kind = data[i++];
+    const a = index(i);
+    i += 3;
+    if (kind === 1) {
+      next = a;
+      signals.push(Number(previousBreach));
+    } else {
+      signals.push(1 - (signals[a] & signals[index(i)]));
+      i += 3;
+    }
+  }
+  const credit = signals.slice(-circuit.nOut).reduce((value, bit, i) => value | (bit << i), 0);
+  return { credit, breached: next !== null && Boolean(signals[next]) };
+}
+
+
+export function settlePreview(circuit, uptime, previousBreach, balance, cap) {
+  const outcome = evaluate(circuit, uptime, previousBreach);
+  const proposed = cap * BigInt(outcome.credit) / 10000n;
+  const payout = proposed < balance ? proposed : balance;
+  return { ...outcome, payout, balance: balance - payout };
+}
+
+if (typeof document !== "undefined") {
+  const element = id => document.getElementById(id);
+  const rules = element("rules");
+  const percent = bps => (bps / 100).toFixed(2) + "%";
+  rules.value = JSON.stringify(defaults, null, 2);
+  let breached = false;
+  let balance = 10000n;
+  let period = 0;
+  function render(action) {
+    try {
+      const circuit = compile(JSON.parse(rules.value), element("latch").checked);
+      const uptime = Number(element("uptime").value);
+      if (!element("uptime").value) throw Error("Enter uptime in basis points");
+      const result = settlePreview(circuit, uptime, breached, balance, 10000n);
+      const hex = Array.from(circuit.netlist, byte => byte.toString(16).padStart(2, "0")).join("");
+      element("circuit").textContent = circuit.gateCount + " gates · " + circuit.nState + " LATCH · " +
+        circuit.nIn + " inputs · " + circuit.nOut + " outputs";
+      element("hex").textContent = "0x" + hex;
+      element("rate").textContent = percent(result.credit);
+      if (action === "settle") {
+        breached = result.breached;
+        balance = result.balance;
+        period++;
+        element("events").textContent += "Period " + period + " · " + percent(uptime) +
+          " uptime · " + result.payout + " demo units credited\n";
+      }
+      element("balance").textContent = balance + " units";
+      element("state").textContent = breached ? "Previous period breached" : "No previous breach";
+      element("error").textContent = "";
+    } catch (error) {
+      element("error").textContent = error.message;
+    }
+  }
+  function reset() {
+    breached = false;
+    balance = 10000n;
+    period = 0;
+    element("events").textContent = "";
+    render();
+  }
+  element("simulate").onclick = () => {
+    element("uptime").value = 9800;
+    render("settle");
+  };
+  element("settle").onclick = () => render("settle");
+  element("reset").onclick = reset;
+  rules.oninput = reset;
+  element("latch").onchange = reset;
+  element("uptime").oninput = () => render();
+  reset();
+}
+</script>
+</html>
