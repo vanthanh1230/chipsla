@@ -118,3 +118,5 @@ Step 2 adds SLABond and Foundry tests for the compiler netlist, quorum, settleme
 Step 3 tests measurement aggregation and EIP-712 payload construction with injected fetch and signing. The worker supports Cast hardware-wallet signing for an explicitly agreed tuple. Hardware signing was not run here. Independent probes can measure different tuples, so the demo requires each signer to review the same agreed values.
 
 Step 4 builds a standalone HTML demo. The UI test executes the bundled script against a small DOM fixture and checks the two outage debits. The static page simulates accounting locally. The Foundry test is the separate settlement path and remains unexecuted.
+
+Step 5 uses Ledger confirmation for signing. Dry-run plans are local and show the configured allowance for gas, fees and principal. The tape-out execution path checks the chain, live fee and gas estimate before prompting. Execution and optional container publishing were not verified in this environment. No mainnet operation was requested from Cast or Forge.
