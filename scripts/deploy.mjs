@@ -78,6 +78,10 @@ async function main() {
   console.log("Configured upper budget: " + okb(plan.total) + " OKB including fee limit and bond principal");
   console.log("Transistor acquisition and optional DeWEB container have separate costs.");
   if (mode === "--dry-run") return;
+  const participants = [config.processor, config.provider, config.customer, ...(config.probes ?? [])];
+  if (participants.some(value => /^0x0{38}1[1-6]$/i.test(value))) {
+    throw Error("Replace all example addresses before live deployment");
+  }
 
   if (run("cast", ["chain-id", "--rpc-url", rpc], true) !== "196") throw Error("Wrong chain");
   const gas = ["--gas-limit", String(plan.gasBudget), "--gas-price", String(plan.gasPrice)];
@@ -111,3 +115,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+

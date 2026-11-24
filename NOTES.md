@@ -120,3 +120,5 @@ Step 3 tests measurement aggregation and EIP-712 payload construction with injec
 Step 4 builds a standalone HTML demo. The UI test executes the bundled script against a small DOM fixture and checks the two outage debits. The static page simulates accounting locally. The Foundry test is the separate settlement path and remains unexecuted.
 
 Step 5 uses Ledger confirmation for signing. Dry-run plans are local and show the configured allowance for gas, fees and principal. The tape-out execution path checks the chain, live fee and gas estimate before prompting. Execution and optional container publishing were not verified in this environment. No mainnet operation was requested from Cast or Forge.
+
+Step 6 documents dependencies, the wallet workflow, security assumptions and the split between verified browser behavior and pending EVM verification. The example config has synthetic addresses and is barred from live execution.
