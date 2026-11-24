@@ -114,3 +114,5 @@ The Step 0 RPC measurements supplied above are the baseline for this build. Fres
 The workspace policy denied .git/index.lock, including for git add --dry-run. Build commits are made in separate Git metadata inside the project and exported as a bundle for import into main.
 
 Step 2 adds SLABond and Foundry tests for the compiler netlist, quorum, settlement, claims, reentry, expiry and credit bounds. Foundry 1.9.0 panics in svm-rs while resolving the user home and no standalone solc is on PATH. Solidity compilation and the Foundry suite are pending. The opt-in fork smoke test is also pending because RPC access is blocked.
+
+Step 3 tests measurement aggregation and EIP-712 payload construction with injected fetch and signing. The worker supports Cast hardware-wallet signing for an explicitly agreed tuple. Hardware signing was not run here. Independent probes can measure different tuples, so the demo requires each signer to review the same agreed values.
