@@ -1,0 +1,13 @@
+BRIEF.md
+RESEARCH.md
+.env
+.env.*
+node_modules/
+*.key
+*.pem
+broadcast/
+cache/
+out/
+.codex-git/
+__pycache__/
+keystore/
