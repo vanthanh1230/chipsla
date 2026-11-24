@@ -122,3 +122,12 @@ Step 4 builds a standalone HTML demo. The UI test executes the bundled script ag
 Step 5 uses Ledger confirmation for signing. Dry-run plans are local and show the configured allowance for gas, fees and principal. The tape-out execution path checks the chain, live fee and gas estimate before prompting. Execution and optional container publishing were not verified in this environment. No mainnet operation was requested from Cast or Forge.
 
 Step 6 documents dependencies, the wallet workflow, security assumptions and the split between verified browser behavior and pending EVM verification. The example config has synthetic addresses and is barred from live execution.
+
+### Final verification and handoff
+
+- The earlier failed Step 0 retries describe this sandbox. The successful Step 0 measurements supplied by the user are the build baseline.
+- Node 24.15.0: run `node --test compiler/compiler.test.mjs probe/probe.test.mjs web/web.test.mjs scripts/deploy.test.mjs`. Eight tests passed. Both deploy dry-run commands in README succeeded. The example estimates are 0.0013700000035 OKB for tape-out and 0.0200700000035 OKB for bond deployment including 0.02 OKB of example principal. These are configured gas budgets plus fees and principal. Transistors and optional Container fees are separate.
+- The local secret pattern scan covers tracked build files. No credential matches were found. It is a pattern check.
+- Foundry 1.9.0 failed before compiling. The official solc binary endpoint also returned curl error 7. No on-chain behavior or actual deployment costs were verified in this build. The unverified optional DeWEB Container step is manual.
+- On your machine, import the bundle with `git fetch ./chipsla-build.bundle main` and `git reset --mixed FETCH_HEAD` from the current unborn main branch. Install or make Solidity 0.8.30 available to Forge, run local Foundry tests and the opt-in read-only fork smoke test in README, then review the contract and confirm processor mint terms before any live use.
+- Prepare roughly 0.2–0.5 OKB if you choose to proceed with the hackathon deployment, checking actual costs and funded bond principal separately. From your wallet, dry-run and deploy the circuit and bond in separate steps. Record the demo after verifying settlement, publish the repository and site, supply the account and links required by the organizer, and submit the form yourself.
