@@ -15,19 +15,19 @@ flowchart TD
 
 ## Local run
 
-Use Node.js 24.15.0, Foundry 1.9.0 and Solidity 0.8.30. There are no npm packages or Solidity imports outside the repository. Node builds the netlist, probe and web demo. Foundry compiles the bond, runs local EVM tests and supplies Cast for optional wallet signing and reads. Solidity is pinned in `foundry.toml`.
+Use Node.js 24, Foundry and Solidity 0.8.30. The verification run used Node.js 24.22.3 and Forge 1.7.1. There are no npm packages or Solidity imports outside the repository. Node builds the netlist, probe and web demo. Foundry compiles the bond, runs local EVM tests and supplies Cast for optional wallet signing and reads. Solidity is pinned in `foundry.toml`.
 
 ```powershell
 node --test compiler/compiler.test.mjs probe/probe.test.mjs web/web.test.mjs scripts/deploy.test.mjs
 node compiler/compile.mjs
 node web/build.mjs
-forge test --offline
+forge test --offline --no-match-test testForkReadOnly
 forge test --offline --match-test testSettlementAndReentry -vvvv
 ```
 
 Open `web/index.html` directly or serve it with any static host. The browser preview runs without network calls. The local EVM settlement test deploys a Solidity interpreter for the compiled NAND/LATCH fixture and checks bond credits and claims. The compiler uses 14 input bits and 14 output bits in basis points, packed least-significant bit first. A sequential build uses one bit of state. The default tiers compile to 312 gates with the LATCH or 199 gates without it.
 
-The Node suite has passed. Solidity compilation and the Foundry tests await a working local Solidity compiler. Run the X Layer ABI smoke test with the command below when the public RPC is reachable.
+The eight Node tests and both local Foundry tests passed, including 256 fuzz cases. If Forge cannot resolve or install its compiler, download the official Solidity 0.8.30 binary for your OS and append `--use "<path-to-solc>"` to the Forge command. See NOTES.md for the TAP-02 reference check and the pinned-block X Layer smoke test. The smoke test reads existing circuits, not a live ChipSLA deployment.
 
 ```powershell
 $env:CHIPSLA_FORK_TEST = 'true'
