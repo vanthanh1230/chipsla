@@ -140,3 +140,11 @@ Step 6 documents dependencies, the wallet workflow, security assumptions and the
 - `CHIPSLA_FORK_TEST=true forge test --use <solc-0.8.30> --no-storage-caching --match-test testForkReadOnly -vv`: 1 passed on the local fork at X Layer block 76,779,498. Processor circuit 2 returned `0x468a` for `eval(0x01234567)`; processor circuit 4 returned a one-byte state and one-byte output for `step`. These are existing TapeOut circuits and the public RPC was used only for reads.
 - Cross-checked four generated circuits (two rule tables, each with and without a LATCH) with the [TAP-02 reference evaluator](https://github.com/TapeOutProtocol/TAPs/blob/527477ecb7cf68ee9e86d8292669d57fe1680572/assets/tap-02/reference.py). PASS across 60,006 input/state cases, including byte-for-byte netlist re-encoding, credit rates and next state.
 - Still pending: deploy ChipSLA's own circuit and bond, validate real deployment fees and mint conditions, publish the demo, and complete the submission. No private wallet credentials were requested or used; no mainnet transaction, GitHub push, or form submission was made.
+
+
+## Read-only browser integration - 5 December 2026
+
+- Verified both debit examples through the generated browser UI script against public X Layer RPC on Windows: at block 77,699,590, 7,500 remaining + 2,500 credit returned 10,000 (`0x1027`); at block 77,699,591, 2,500 remaining + 5,000 credit returned 7,500 (`0x4c1d`).
+- Confirmed the period 2 button separately in Chrome: chain 196, block 77,699,634, processor `0xF9bBdc7f678eb3A49D338ffAcDaaD9339de50a0F`, circuit 2, input `0xc4098813`, output `0x4c1d`. TLS RPC access and CORS were available.
+- Node 24.15.0: 13/13 tests passed with the opt-in live check. Tests cover wrong chain, invalid ABI, inconsistent totals, network failure and stale results after reset.
+- The existing circuit checks the simulated debit arithmetic; it does not measure uptime, run the custom SLA circuit on X Layer or move funds. No signing, broadcast, deployment, push or form submission.

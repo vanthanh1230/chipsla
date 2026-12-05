@@ -66,3 +66,21 @@ After local acceptance tests pass, a wallet operator can run the tape-out action
 Two probes can attest misleading data. The contract checks membership and matching signatures, while the probe operator coordinates measurements. Latency is signed for auditability. The demo circuit uses uptime to determine credits. Periods settle in order, so missing quorum can block later periods until the provider can refund unused principal after expiry. Accrued customer credits remain claimable. The provider chooses the processor and circuit ID, and customers should verify the circuit bytes, the processor and its upgrade assumptions before relying on a bond. The prototype has no independent security audit.
 
 Proposed pricing is $29–$199 per month for multi-region probes and a ChipSLA Verified badge, plus 1% of settled credits. The prototype does not charge either fee.
+
+
+## Read-only X Layer demo
+
+Open `web/index.html` in Chrome, click **Simulate 98% uptime** twice, then click
+**Verify latest debit (read-only)**. The local SLA preview calculates the debit.
+An existing TapeOut circuit (processor `0xF9bBdc7f678eb3A49D338ffAcDaaD9339de50a0F`,
+circuit **2**) independently reconciles the arithmetic: remaining bond + credit
+should equal the previous balance. The result displays the actual X Layer block,
+input bytes and output bytes. For period 2, `0xc4098813` returns `0x4c1d`
+(little-endian 7500). The browser calls `eth_call` against a pinned block after
+checking chain ID 196. No wallet or transaction is needed. This does not verify
+uptime, execute a settlement or imply that ChipSLA's own SLA circuit or bond is deployed.
+
+The demo works locally without network access; only this optional check requires
+`https://rpc.xlayer.tech`. Run the offline checks with `node --test web/tapeout.test.mjs`.
+Set `CHIPSLA_LIVE_RPC=true` to additionally exercise both debits against the
+public RPC (in PowerShell: `$env:CHIPSLA_LIVE_RPC='true'` before running the tests).

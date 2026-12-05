@@ -13,6 +13,7 @@ textarea,input,button{font:inherit}textarea,input[type=number]{border:1px solid 
 textarea{width:100%;font-family:monospace}button{background:#b6f9d8;color:#10171a;border:0;border-radius:.35rem;padding:.55rem .75rem;margin:.15rem;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #ffd478;outline-offset:2px}
 output{color:#b6f9d8;font-weight:700}pre{overflow:auto;max-height:12rem;white-space:pre-wrap;overflow-wrap:anywhere}#error{color:#ffb4ad}
+.live{grid-column:1/-1}.processor{overflow-wrap:anywhere}a{color:#b6f9d8}button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:720px){main{grid-template-columns:1fr}}
 </style>
 <header><h1>ChipSLA</h1><p>Build a service-level agreement and simulate credits from a TAP-02 circuit.</p></header>
@@ -28,7 +29,12 @@ output{color:#b6f9d8;font-weight:700}pre{overflow:auto;max-height:12rem;white-sp
 <button id="simulate">Simulate 98% uptime</button><button id="settle">Settle demo period</button><button id="reset">Reset demo</button>
 <pre id="events" aria-live="polite"></pre></section>
 <section><h2>TAP-02 circuit</h2><p id="circuit"></p><details><summary>Netlist bytes</summary><pre id="hex"></pre></details></section>
-<section><h2>Three-minute demo</h2><ol><li>Review the thresholds and expand the netlist bytes.</li><li>Simulate 98% uptime twice to compare the first credit and the consecutive breach credit.</li><li>Run the Foundry settlement test to show transfers and replay prevention in a local EVM.</li></ol></section>
+<section><h2>Three-minute demo</h2><ol><li>Review the thresholds and expand the netlist bytes.</li><li>Simulate 98% uptime twice to compare the first credit and the consecutive breach credit.</li><li>Verify the latest debit on X Layer using the read-only TapeOut call.</li><li>Run the Foundry settlement test to show transfers and replay prevention in a local EVM.</li></ol></section>
+<section class="live"><h2>Verify a demo debit on X Layer</h2>
+<p>An existing TapeOut circuit checks whether remaining bond + credit equals the previous balance. SLA rules and settlement above are simulated locally.</p>
+<p class="processor">Processor <a id="processor-link" target="_blank" rel="noopener noreferrer"></a> &middot; Circuit <output id="live-id"></output></p>
+<button id="verify-live" type="button" disabled>Verify latest debit (read-only)</button>
+<p id="live-status" role="status"></p><pre id="live-evidence" aria-live="polite"></pre></section>
 </main>
 <!-- bundle -->
 </html>
